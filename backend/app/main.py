@@ -11,6 +11,8 @@ from app.core.config import settings
 from app.api.v2.router import api_router as v2_router
 from app.messaging.broker import Broker
 from app.services.cache import RedisCache
+from app.services.rate_limit import check_rate_limit
+from fastapi import Request
 from app.db.session import engine, get_db
 from app.models import Membership, Organization, Team, User  # noqa: F401
 
@@ -30,12 +32,27 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION, description="Nexus User and Workspace Management Platform", lifespan=lifespan)
+@app.middleware("http")
+async def redis_features(request: Request, call_next):
+    blocked, headers = await check_rate_limit(request)
+    if blocked is not None:
+        return blocked
+    response = await call_next(request)
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and 200 <= response.status_code < 300:
+        # Both API versions share the database. Conservative global invalidation.
+        path = request.url.path
+        if path.startswith((settings.API_V1_PREFIX + "/", "/api/v2/")) and not path.rstrip("/").endswith(("/auth/login", "/auth/refresh", "/auth/logout", "/auth/me")):
+            await request.app.state.cache.invalidate_dashboard()
+    response.headers.update(headers)
+    return response
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.FRONTEND_ORIGIN],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Cache", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
 )
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 if settings.ENABLE_API_V2:

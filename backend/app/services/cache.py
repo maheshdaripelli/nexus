@@ -1,4 +1,5 @@
 import json
+from uuid import uuid4
 import logging
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -9,13 +10,13 @@ logger = logging.getLogger(__name__)
 class RedisCache:
     def __init__(self):
         self.client = None
-        if settings.ENABLE_REDIS_CACHE and settings.REDIS_URL.startswith("rediss://"):
+        if (settings.ENABLE_REDIS_CACHE or settings.ENABLE_RATE_LIMIT) and settings.REDIS_URL.startswith("rediss://"):
             try:
                 self.client = Redis.from_url(settings.REDIS_URL, decode_responses=True,
                     socket_connect_timeout=2, socket_timeout=2, ssl_cert_reqs="required")
             except (ValueError, RedisError):
                 logger.warning("Redis configuration invalid; cache disabled")
-        elif settings.ENABLE_REDIS_CACHE:
+        elif settings.ENABLE_REDIS_CACHE or settings.ENABLE_RATE_LIMIT:
             logger.warning("Redis cache requires a rediss:// URL")
 
     async def get(self, key):
@@ -35,6 +36,21 @@ class RedisCache:
             await self.client.set(key, json.dumps(value), ex=max(1, settings.REDIS_CACHE_TTL_SECONDS))
         except (RedisError, ValueError, OSError):
             logger.warning("Redis write failed; continuing without cache")
+
+    async def generation(self):
+        if not settings.ENABLE_REDIS_CACHE or self.client is None:
+            return None
+        try:
+            return await self.client.get("nexus:dashboard:generation") or "initial"
+        except (RedisError, OSError):
+            return None
+
+    async def invalidate_dashboard(self):
+        if settings.ENABLE_REDIS_CACHE and self.client is not None:
+            try:
+                await self.client.set("nexus:dashboard:generation", uuid4().hex)
+            except (RedisError, OSError):
+                logger.warning("Dashboard invalidation failed; old keys expire by TTL")
 
     async def close(self):
         if self.client is not None:

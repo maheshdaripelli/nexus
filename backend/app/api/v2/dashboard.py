@@ -17,14 +17,16 @@ async def organization_stats(organization_id: UUID, request: Request, response: 
     # Never cache or bypass authorization.
     await require_permission(db, organization_id, user.id, "members.read")
     await require_permission(db, organization_id, user.id, "teams.read")
-    key = f"nexus:v2:dashboard:stats:{organization_id}"
     cache = request.app.state.cache
-    cached, state = await cache.get(key)
+    generation = await cache.generation()
+    key = f"nexus:v2:dashboard:stats:{organization_id}:{generation}"
+    cached, state = await cache.get(key) if generation is not None else (None, "BYPASS")
     response.headers["X-Cache"] = state
     if cached is not None:
         return cached
-    members = await db.scalar(select(func.count(Membership.id)).where(Membership.organization_id == organization_id)) or 0
-    teams = await db.scalar(select(func.count(Team.id)).where(Team.organization_id == organization_id)) or 0
+    member_count = select(func.count(Membership.id)).where(Membership.organization_id == organization_id).scalar_subquery()
+    team_count = select(func.count(Team.id)).where(Team.organization_id == organization_id).scalar_subquery()
+    members, teams = (await db.execute(select(member_count, team_count))).one()
     result = {"organization_id": str(organization_id), "member_count": members, "team_count": teams}
     if state == "MISS":
         await cache.set(key, result)

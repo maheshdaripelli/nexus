@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     ENABLE_REDIS_CACHE: bool = False
     REDIS_URL: str = ""
     REDIS_CACHE_TTL_SECONDS: int = 30
+    ENABLE_RATE_LIMIT: bool = False
+    RATE_LIMIT_REQUESTS: int = 120
+    RATE_LIMIT_AUTH_REQUESTS: int = 10
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     API_V1_PREFIX: str = "/api/v1"
     FRONTEND_ORIGIN: str = "http://localhost:5173"
