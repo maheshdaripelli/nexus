@@ -22,26 +22,26 @@ export default function TeamsPage() {
 
   const teams = useQuery({
     queryKey: ["teams", id], enabled: !!id,
-    queryFn: () => apiRequest<Team[]>(`/api/v1/organizations/${id}/teams`)
+    queryFn: () => apiRequest<Team[]>(`/api/organizations/${id}/teams`)
   });
   const members = useQuery({
     queryKey: ["members", id], enabled: !!id,
-    queryFn: () => apiRequest<Member[]>(`/api/v1/organizations/${id}/members`)
+    queryFn: () => apiRequest<Member[]>(`/api/organizations/${id}/members`)
   });
   const teamMembers = useQuery({
     queryKey: ["team-members", id, selected?.id], enabled: !!id && !!selected,
-    queryFn: () => apiRequest<Member[]>(`/api/v1/organizations/${id}/teams/${selected?.id}/members`)
+    queryFn: () => apiRequest<Member[]>(`/api/organizations/${id}/teams/${selected?.id}/members`)
   });
   const refreshTeams = () => qc.invalidateQueries({ queryKey: ["teams", id] });
   const create = useMutation({
-    mutationFn: () => apiRequest<Team>(`/api/v1/organizations/${id}/teams`, {
+    mutationFn: () => apiRequest<Team>(`/api/organizations/${id}/teams`, {
       method: "POST", body: JSON.stringify({ name, description: description || null })
     }),
     onSuccess: () => { setOpen(false); setModalError(""); setName(""); setDescription(""); refreshTeams(); },
     onError: e => setModalError(e instanceof Error ? e.message : "Could not create team")
   });
   const update = useMutation({
-    mutationFn: () => apiRequest<Team>(`/api/v1/organizations/${id}/teams/${editing?.id}`, {
+    mutationFn: () => apiRequest<Team>(`/api/organizations/${id}/teams/${editing?.id}`, {
       method: "PATCH", body: JSON.stringify({ name, description: description || null })
     }),
     onSuccess: team => {
@@ -52,17 +52,17 @@ export default function TeamsPage() {
     onError: e => setModalError(e instanceof Error ? e.message : "Could not update team")
   });
   const remove = useMutation({
-    mutationFn: (team: Team) => apiRequest<void>(`/api/v1/organizations/${id}/teams/${team.id}`, { method: "DELETE" }),
+    mutationFn: (team: Team) => apiRequest<void>(`/api/organizations/${id}/teams/${team.id}`, { method: "DELETE" }),
     onSuccess: (_, team) => { if (selected?.id === team.id) setSelected(null); refreshTeams(); },
     onError: e => setError(e instanceof Error ? e.message : "Could not delete team")
   });
   const add = useMutation({
-    mutationFn: (userId: string) => apiRequest<void>(`/api/v1/organizations/${id}/teams/${selected?.id}/members/${userId}`, { method: "POST" }),
+    mutationFn: (userId: string) => apiRequest<void>(`/api/organizations/${id}/teams/${selected?.id}/members/${userId}`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["team-members", id, selected?.id] }),
     onError: e => setError(e instanceof Error ? e.message : "Could not add member")
   });
   const removeMember = useMutation({
-    mutationFn: (userId: string) => apiRequest<void>(`/api/v1/organizations/${id}/teams/${selected?.id}/members/${userId}`, { method: "DELETE" }),
+    mutationFn: (userId: string) => apiRequest<void>(`/api/organizations/${id}/teams/${selected?.id}/members/${userId}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["team-members", id, selected?.id] }),
     onError: e => setError(e instanceof Error ? e.message : "Could not remove member")
   });

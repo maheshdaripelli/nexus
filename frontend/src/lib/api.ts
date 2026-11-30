@@ -1,6 +1,12 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const API_VERSION = (import.meta.env.VITE_API_VERSION?.trim() || "v2").replace(/^\/+|\/+$/g, "") || "v2";
 const ACCESS_TOKEN_KEY = "nexus.access_token";
 const REFRESH_TOKEN_KEY = "nexus.refresh_token";
+
+function apiUrl(path: string) {
+  const versionedPath = path.replace(/^\/api(?:\/v[^/]+)?(?=\/|$)/, `/api/${API_VERSION}`);
+  return `${API_BASE_URL}${versionedPath}`;
+}
 
 export type ApiErrorBody = { detail?: string | Array<{ msg?: string; loc?: (string | number)[] }> };
 
@@ -70,7 +76,7 @@ async function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+        const response = await fetch(apiUrl("/api/auth/refresh"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh_token: refreshToken })
@@ -100,7 +106,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     }
     const token = getAccessToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+    return fetch(apiUrl(path), { ...init, headers });
   };
 
   let response = await send();
@@ -120,10 +126,10 @@ export const healthCheck = () =>
 
 export const authApi = {
   login: (payload: { email: string; password: string }) =>
-    apiRequest<TokenResponse>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
-  me: () => apiRequest<TokenResponse["user"]>("/api/v1/auth/me"),
+    apiRequest<TokenResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+  me: () => apiRequest<TokenResponse["user"]>("/api/auth/me"),
   updateProfile: (full_name: string) =>
-    apiRequest<TokenResponse["user"]>("/api/v1/auth/me", { method: "PATCH", body: JSON.stringify({ full_name }) }),
+    apiRequest<TokenResponse["user"]>("/api/auth/me", { method: "PATCH", body: JSON.stringify({ full_name }) }),
   logout: (refresh_token: string) =>
-    apiRequest<void>("/api/v1/auth/logout", { method: "POST", body: JSON.stringify({ refresh_token }) })
+    apiRequest<void>("/api/auth/logout", { method: "POST", body: JSON.stringify({ refresh_token }) })
 };

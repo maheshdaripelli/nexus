@@ -14,13 +14,13 @@ export default function OrganizationSetupPage() {
   const { logout } = useAuth();
   const platformAccess = useQuery({
     queryKey: ["platform-access"],
-    queryFn: () => apiRequest<PlatformOverview>("/api/v1/platform/overview"),
+    queryFn: () => apiRequest<PlatformOverview>("/api/platform/overview"),
     retry: false,
   });
 
   useEffect(() => {
     let active = true;
-    apiRequest<Organization[]>("/api/v1/organizations")
+    apiRequest<Organization[]>("/api/organizations")
       .then(items => {
         if (!active) return;
         setOrganizations(items);

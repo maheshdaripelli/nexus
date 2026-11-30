@@ -25,7 +25,10 @@ An API client is prepared in `src/lib/api.ts`.
 
 1. Copy `.env.example` to `.env`.
 2. Set `VITE_API_BASE_URL` to your FastAPI URL.
-3. When your backend endpoints are ready, set `VITE_USE_DEMO_DATA=false` and connect the relevant queries in the feature pages.
+3. Set `VITE_API_VERSION` to the API version (for example, `v1`). All `/api` requests use this version; routes such as `/health` remain unversioned.
+4. When your backend endpoints are ready, set `VITE_USE_DEMO_DATA=false` and connect the relevant queries in the feature pages.
+
+Vite loads environment files from the `frontend` directory. Development uses `.env.development`; production builds use `.env.production`. Vite embeds these values at startup/build time, so restart the dev server or rebuild and redeploy after changing them.
 
 Expected API routes to implement later:
 - `GET /api/users`

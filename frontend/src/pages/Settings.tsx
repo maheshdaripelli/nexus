@@ -16,11 +16,11 @@ export default function SettingsPage(){
  const [profileSuccess,setProfileSuccess]=useState("");
  const [workspaceError,setWorkspaceError]=useState("");
  const [workspaceSuccess,setWorkspaceSuccess]=useState("");
- const org=useQuery({queryKey:["organizations",id],enabled:!!id,queryFn:async()=>{const items=await apiRequest<Organization[]>("/api/v1/organizations");return items.find(x=>x.id===id)??null;}});
+ const org=useQuery({queryKey:["organizations",id],enabled:!!id,queryFn:async()=>{const items=await apiRequest<Organization[]>("/api/organizations");return items.find(x=>x.id===id)??null;}});
  useEffect(()=>{if(user)setProfileName(user.full_name);},[user]);
  useEffect(()=>{if(org.data)setWorkspaceName(org.data.name);},[org.data]);
  const profileUpdate=useMutation({mutationFn:()=>updateProfile(profileName.trim()),onSuccess:()=>{setProfileSuccess("Profile updated successfully.");setProfileError("");},onError:e=>setProfileError(e instanceof Error?e.message:"Could not update profile")});
- const workspaceUpdate=useMutation({mutationFn:()=>apiRequest<Organization>("/api/v1/organizations/"+id,{method:"PATCH",body:JSON.stringify({name:workspaceName.trim()})}),onSuccess:result=>{setWorkspaceSuccess("Workspace name updated.");setWorkspaceError("");qc.invalidateQueries({queryKey:["organizations"]});qc.setQueryData(["organizations",id],result);},onError:e=>setWorkspaceError(e instanceof Error?e.message:"Could not update workspace")});
+ const workspaceUpdate=useMutation({mutationFn:()=>apiRequest<Organization>("/api/organizations/"+id,{method:"PATCH",body:JSON.stringify({name:workspaceName.trim()})}),onSuccess:result=>{setWorkspaceSuccess("Workspace name updated.");setWorkspaceError("");qc.invalidateQueries({queryKey:["organizations"]});qc.setQueryData(["organizations",id],result);},onError:e=>setWorkspaceError(e instanceof Error?e.message:"Could not update workspace")});
  if(!id)return <Navigate to="/setup" replace/>;
  function saveProfile(e:FormEvent){e.preventDefault();setProfileError("");setProfileSuccess("");profileUpdate.mutate();}
  function saveWorkspace(e:FormEvent){e.preventDefault();setWorkspaceError("");setWorkspaceSuccess("");workspaceUpdate.mutate();}

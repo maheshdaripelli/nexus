@@ -23,8 +23,8 @@ export default function AppLayout(){
  const {user,logout}=useAuth();
  const navigate=useNavigate();
  const organizationId=localStorage.getItem("nexus.organization_id");
- const organizations=useQuery({queryKey:["organizations"],queryFn:()=>apiRequest<Organization[]>("/api/v1/organizations")});
- const platformAccess=useQuery({queryKey:["platform-access"],queryFn:()=>apiRequest("/api/v1/platform/overview"),retry:false});
+ const organizations=useQuery({queryKey:["organizations"],queryFn:()=>apiRequest<Organization[]>("/api/organizations")});
+ const platformAccess=useQuery({queryKey:["platform-access"],queryFn:()=>apiRequest("/api/platform/overview"),retry:false});
  const organizationName=organizations.data?.find(org=>org.id===organizationId)?.name??"Your workspace";
  const initials=(user?.full_name??"U").split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
  const filteredLinks=links.filter(link=>(link.label+" "+link.keywords).toLowerCase().includes(search.toLowerCase()));

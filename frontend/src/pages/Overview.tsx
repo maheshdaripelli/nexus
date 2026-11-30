@@ -9,7 +9,7 @@ type Stats={organization_id:string;member_count:number;team_count:number};
 function orgId(){return localStorage.getItem("nexus.organization_id");}
 export default function Overview(){
  const id=orgId();
- const {data,error,isLoading}=useQuery({queryKey:["dashboard",id],enabled:!!id,queryFn:()=>apiRequest<Stats>(`/api/v1/organizations/${id}/dashboard/stats`)});
+ const {data,error,isLoading}=useQuery({queryKey:["dashboard",id],enabled:!!id,queryFn:()=>apiRequest<Stats>(`/api/organizations/${id}/dashboard/stats`)});
  if(!id)return <Navigate to="/setup" replace/>;
  return <div><SectionHeading title="Workspace overview" description="Live statistics from your Nexus organization."/>
  {error&&<p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error instanceof Error?error.message:"Unable to load dashboard"}</p>}
